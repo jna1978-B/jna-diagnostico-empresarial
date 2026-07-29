@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Informe Ejecutivo de Diagnóstico Empresarial de JNA Gestión y Negocios SAC">
+  <title>Informe Ejecutivo | Diagnóstico Empresarial</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZT6HETP041"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-ZT6HETP041');
+  </script>
+</head>
+<body>
+  <main class="shell">
+    <section id="loadingState" class="panel state-card processing-card">
+      <div class="processing-brand"><span>JNA</span><strong>Diagnóstico Empresarial</strong></div>
+      <div class="spinner" aria-hidden="true"></div>
+      <span class="kicker">Análisis en curso</span>
+      <h2>Estamos preparando tu informe ejecutivo</h2>
+      <p id="processingStatus">Registrando tus respuestas...</p>
+      <div class="processing-progress" aria-hidden="true"><span id="processingBar"></span></div>
+      <div class="processing-steps">
+        <div class="processing-step"><span>1</span><div><strong>Registro</strong><small>Guardando tu diagnóstico</small></div></div>
+        <div class="processing-step"><span>2</span><div><strong>Evaluación</strong><small>Analizando los cinco pilares</small></div></div>
+        <div class="processing-step"><span>3</span><div><strong>Informe</strong><small>Generando resultados y recomendaciones</small></div></div>
+      </div>
+      <small class="processing-reference">Código de diagnóstico: <strong id="processingId"></strong></small>
+    </section>
+
+    <section id="errorState" class="panel state-card" hidden>
+      <h2>No fue posible mostrar el diagnóstico</h2>
+      <p id="errorMessage"></p>
+    </section>
+
+    <div id="resultPage" hidden>
+      <header class="report-header panel">
+        <div class="brand-block">
+          <div class="brand-mark">JNA</div>
+          <div>
+            <strong class="brand-name">JNA Gestión y Negocios SAC</strong>
+            <span>Consultoría en procesos, operaciones y sistemas de gestión</span>
+          </div>
+        </div>
+        <div class="report-heading">
+          <span class="kicker">Informe Ejecutivo</span>
+          <h1>Diagnóstico Empresarial</h1>
+          <span class="confidential">Confidencial</span>
+        </div>
+        <div class="report-meta">
+          <div><span>Empresa</span><strong id="companyName"></strong></div>
+          <div><span>Fecha</span><strong id="diagnosticDate"></strong></div>
+          <div><span>ID</span><strong id="diagnosticId"></strong></div>
+        </div>
+      </header>
+
+      <section class="hero panel">
+        <div class="hero-copy">
+          <span class="kicker">Resultado general</span>
+          <h2>Nivel de Madurez Empresarial</h2>
+          <div id="maturityBadge" class="maturity-badge"><span id="maturityLevel"></span></div>
+          <p id="maturityDescription" class="hero-description"></p>
+
+          <div class="maturity-scale" aria-label="Escala de madurez empresarial">
+            <div class="maturity-track" aria-hidden="true"></div>
+            <div class="maturity-stage" data-stage="empresa-reactiva"><span class="stage-dot"></span><strong>Empresa Reactiva</strong></div>
+            <div class="maturity-stage" data-stage="empresa-en-desarrollo"><span class="stage-dot"></span><strong>Empresa en Desarrollo</strong></div>
+            <div class="maturity-stage" data-stage="empresa-gestionada"><span class="stage-dot"></span><strong>Empresa Gestionada</strong></div>
+            <div class="maturity-stage" data-stage="empresa-estrategica"><span class="stage-dot"></span><strong>Empresa Estratégica</strong></div>
+          </div>
+        </div>
+        <div id="resultRing" class="result-ring">
+          <div class="result-ring-content"><strong id="resultPercent"></strong><span>Resultado general</span></div>
+        </div>
+      </section>
+
+      <section class="panel section">
+        <div class="section-heading"><span class="section-number">01</span><div><span class="kicker">Lectura gerencial</span><h3>Resumen Ejecutivo</h3></div></div>
+        <div class="executive-grid">
+          <article class="executive-card strength-card"><span class="card-icon">↗</span><div class="executive-label">Fortaleza principal</div><strong id="strength"></strong><p id="strengthDetail"></p></article>
+          <article class="executive-card priority-card"><span class="card-icon">!</span><div class="executive-label">Principal oportunidad</div><strong id="priority"></strong><p id="priorityDetail"></p></article>
+          <article class="executive-card challenge-card"><span class="card-icon">◎</span><div class="executive-label">Principal reto declarado</div><strong id="declaredChallenge"></strong><p>Objetivo que la empresa considera prioritario para los próximos meses.</p></article>
+          <article class="executive-card next-card"><span class="card-icon">→</span><div class="executive-label">Siguiente nivel recomendado</div><strong id="nextLevel"></strong><p id="nextLevelDetail"></p></article>
+        </div>
+      </section>
+
+      <section class="panel section">
+        <div class="section-heading"><span class="section-number">02</span><div><span class="kicker">Visión integral</span><h3>Desempeño por pilares</h3></div></div>
+        <div class="performance-grid">
+          <div class="radar-card">
+            <div class="radar-title"><strong>Mapa de madurez</strong><span>Comparación visual de los cinco pilares</span></div>
+            <canvas id="radarChart" width="520" height="420" aria-label="Gráfico radar de madurez empresarial"></canvas>
+          </div>
+          <div id="pillarBars" class="pillar-bars"></div>
+        </div>
+      </section>
+
+      <section class="panel section roadmap-section">
+        <div class="section-heading"><span class="section-number">03</span><div><span class="kicker">Orientación práctica</span><h3>Hoja de Ruta Recomendada</h3></div></div>
+        <div class="roadmap-grid">
+          <article><span class="phase">Fase 1</span><h4>Organizar</h4><ul id="phaseOne"></ul></article>
+          <article><span class="phase">Fase 2</span><h4>Gestionar</h4><ul id="phaseTwo"></ul></article>
+          <article><span class="phase">Fase 3</span><h4>Optimizar</h4><ul id="phaseThree"></ul></article>
+        </div>
+        <p class="roadmap-note">Esta hoja de ruta es una recomendación general. Durante la Sesión Ejecutiva se priorizarán las acciones según la realidad de tu empresa.</p>
+      </section>
+
+      <section class="opportunity-grid">
+        <article class="opportunity-card panel"><span class="kicker">Hallazgo principal</span><h3>Principal oportunidad de mejora</h3><p>El pilar <strong id="opportunityPillarInline"></strong> presenta la mayor oportunidad para fortalecer el crecimiento de tu empresa.</p><p id="opportunityDescription"></p></article>
+        <article class="benefits-card panel"><span class="kicker">Impacto esperado</span><h3 id="benefitsTitle"></h3><ul id="benefitsList"></ul></article>
+      </section>
+
+      <section class="panel section dashboard-section">
+        <div class="dashboard-copy"><span class="kicker">Gestión con información</span><h3>Así podría verse tu empresa gestionando con indicadores</h3><p>Ejemplo del Tablero Ejecutivo que permite monitorear resultados, detectar desviaciones y tomar decisiones con mayor oportunidad.</p></div>
+        <div class="dashboard-image-wrap"><img src="assets/tablero-ejecutivo-gestion.png" alt="Tablero Ejecutivo de Gestión Empresarial" class="dashboard-image"></div>
+      </section>
+
+      <section class="panel cta">
+        <div><span class="kicker kicker-light">Próximo paso</span><h3>Agenda tu Sesión Ejecutiva</h3><p>Revisaremos juntos los resultados del diagnóstico y construiremos una hoja de ruta priorizada para fortalecer la gestión de tu empresa.</p><div class="cta-facts"><span>45 minutos</span><span>Google Meet</span><span>Sin compromiso</span></div></div>
+        <a id="ctaButton" class="cta-button" href="#" target="_blank" rel="noopener">Reservar mi Sesión Ejecutiva</a>
+      </section>
+
+      <footer class="footer"><strong>JNA Gestión y Negocios SAC</strong><span>Procesos · Operaciones · Indicadores de Gestión · Business Intelligence</span><small>Este informe es confidencial y de uso exclusivo para la empresa evaluada. © 2026</small></footer>
+    </div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
