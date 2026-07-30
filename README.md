@@ -36,3 +36,12 @@ Luego visitar `http://localhost:8000/?id=SUBMISSION_ID`.
 
 - Sitio: https://polite-florentine-490f2a.netlify.app
 - API: https://script.google.com/macros/s/AKfycbxX9dcj5yPH3uxK5PT3JI10BQjA95VSwq0NYhW56CR_jfEthLhJFKRucIsvirZzg4y3Gw/exec
+
+
+## Versión V6.2.1 - Informe PDF
+
+La interfaz incorpora el botón **Descargar Informe Ejecutivo (PDF)**. El documento se genera en el navegador con los datos dinámicos del diagnóstico, conserva el diseño del informe, incorpora numeración de páginas y se descarga con el formato:
+
+`Informe Ejecutivo - Empresa ABC - 2026-07-29.pdf`
+
+La generación utiliza html2canvas y jsPDF cargados desde CDN.
