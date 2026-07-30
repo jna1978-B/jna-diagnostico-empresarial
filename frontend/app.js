@@ -139,7 +139,6 @@ async function downloadExecutiveReportPdf(data) {
   if (pdfGenerationInProgress) return;
 
   const button = document.getElementById('downloadPdfButton');
-  const status = document.getElementById('pdfStatus');
   const report = document.getElementById('resultPage');
 
   if (!report || typeof window.html2canvas !== 'function' || !window.jspdf?.jsPDF) {
@@ -153,31 +152,15 @@ async function downloadExecutiveReportPdf(data) {
   button.querySelector('.pdf-button-text').textContent = 'Generando PDF...';
   setPdfStatus('Preparando el informe. Este proceso puede tardar algunos segundos.');
 
+  let exportRoot = null;
+
   try {
     await waitForPdfAssets(report);
+    exportRoot = buildPdfExportPages(data);
+    document.body.appendChild(exportRoot);
+    await waitForPdfAssets(exportRoot);
 
-    document.body.classList.add('pdf-export-mode');
-    const canvas = await window.html2canvas(report, {
-      scale: 2,
-      useCORS: true,
-      allowTaint: false,
-      backgroundColor: '#f3f5f8',
-      logging: false,
-      windowWidth: Math.max(report.scrollWidth, 1180),
-      scrollX: 0,
-      scrollY: -window.scrollY,
-      onclone: (clonedDocument) => {
-        clonedDocument.body.classList.add('pdf-export-mode');
-        const clonedReport = clonedDocument.getElementById('resultPage');
-        if (clonedReport) {
-          clonedReport.hidden = false;
-          clonedReport.style.width = '1180px';
-          clonedReport.style.maxWidth = '1180px';
-          clonedReport.style.margin = '0 auto';
-        }
-      }
-    });
-
+    const pages = [...exportRoot.querySelectorAll('.pdf-page')];
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
     const pageWidth = pdf.internal.pageSize.getWidth();
@@ -186,36 +169,32 @@ async function downloadExecutiveReportPdf(data) {
     const footerHeight = 8;
     const printableWidth = pageWidth - margin * 2;
     const printableHeight = pageHeight - margin * 2 - footerHeight;
-    const sourcePageHeight = Math.floor(canvas.width * (printableHeight / printableWidth));
-    const totalPages = Math.ceil(canvas.height / sourcePageHeight);
 
-    for (let pageIndex = 0; pageIndex < totalPages; pageIndex += 1) {
-      if (pageIndex > 0) pdf.addPage();
+    for (let index = 0; index < pages.length; index += 1) {
+      if (index > 0) pdf.addPage();
 
-      const sliceHeight = Math.min(sourcePageHeight, canvas.height - pageIndex * sourcePageHeight);
-      const pageCanvas = document.createElement('canvas');
-      pageCanvas.width = canvas.width;
-      pageCanvas.height = sliceHeight;
-      const pageContext = pageCanvas.getContext('2d');
-      pageContext.fillStyle = '#f3f5f8';
-      pageContext.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-      pageContext.drawImage(canvas, 0, pageIndex * sourcePageHeight, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+      const canvas = await window.html2canvas(pages[index], {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: '#f3f5f8',
+        logging: false,
+        windowWidth: 1180,
+        scrollX: 0,
+        scrollY: 0
+      });
 
-      const renderedHeight = printableWidth * (sliceHeight / canvas.width);
-      const imageData = pageCanvas.toDataURL('image/jpeg', 0.94);
-      pdf.addImage(imageData, 'JPEG', margin, margin, printableWidth, renderedHeight, undefined, 'FAST');
+      const scale = Math.min(printableWidth / canvas.width, printableHeight / canvas.height);
+      const renderedWidth = canvas.width * scale;
+      const renderedHeight = canvas.height * scale;
+      const x = margin + (printableWidth - renderedWidth) / 2;
+      const imageData = canvas.toDataURL('image/jpeg', 0.95);
+      pdf.addImage(imageData, 'JPEG', x, margin, renderedWidth, renderedHeight, undefined, 'FAST');
 
-      pdf.setDrawColor(220, 226, 235);
-      pdf.line(margin, pageHeight - footerHeight - 2, pageWidth - margin, pageHeight - footerHeight - 2);
-      pdf.setFont('helvetica', 'normal');
-      pdf.setFontSize(7);
-      pdf.setTextColor(92, 105, 126);
-      pdf.text('JNA Gestión y Negocios SAC · Informe Ejecutivo de Diagnóstico Empresarial', margin, pageHeight - 4);
-      pdf.text(`Página ${pageIndex + 1} de ${totalPages}`, pageWidth - margin, pageHeight - 4, { align: 'right' });
+      addPdfFooter(pdf, index + 1, pages.length, pageWidth, pageHeight, margin, footerHeight);
     }
 
-    const filename = buildPdfFilename(data);
-    pdf.save(filename);
+    pdf.save(buildPdfFilename(data));
     setPdfStatus('Informe descargado correctamente.');
     trackEvent('informe_pdf_descargado', {
       maturity_level: data.maturityLevel,
@@ -225,12 +204,101 @@ async function downloadExecutiveReportPdf(data) {
     console.error('Error al generar el PDF:', error);
     setPdfStatus('No fue posible generar el PDF. Recarga la página e inténtalo nuevamente.', true);
   } finally {
-    document.body.classList.remove('pdf-export-mode');
+    exportRoot?.remove();
     pdfGenerationInProgress = false;
     button.disabled = false;
     button.classList.remove('is-loading');
     button.querySelector('.pdf-button-text').textContent = 'Descargar Informe Ejecutivo (PDF)';
   }
+}
+
+function buildPdfExportPages(data) {
+  const report = document.getElementById('resultPage');
+  const directSections = [...report.children];
+  const header = report.querySelector('.report-header');
+  const hero = report.querySelector('.hero');
+  const standardSections = directSections.filter((element) => element.matches('section.panel.section'));
+  const summary = standardSections[0];
+  const performance = standardSections.find((element) => element.querySelector('#radarChart'));
+  const roadmap = report.querySelector('.roadmap-section');
+  const opportunity = report.querySelector('.opportunity-grid');
+  const dashboard = report.querySelector('.dashboard-section');
+  const cta = report.querySelector('.cta');
+
+  const root = document.createElement('div');
+  root.className = 'pdf-export-root';
+
+  const pageGroups = [
+    [header, hero, summary],
+    [performance, roadmap],
+    [opportunity, dashboard, cta]
+  ];
+
+  pageGroups.forEach((group, pageIndex) => {
+    const page = document.createElement('section');
+    page.className = `pdf-page pdf-page-${pageIndex + 1}`;
+    group.filter(Boolean).forEach((source) => page.appendChild(clonePdfBlock(source, data)));
+    root.appendChild(page);
+  });
+
+  return root;
+}
+
+function clonePdfBlock(source, data) {
+  const clone = source.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
+
+  const sourceCanvases = [...source.querySelectorAll('canvas')];
+  const clonedCanvases = [...clone.querySelectorAll('canvas')];
+  clonedCanvases.forEach((canvas, index) => {
+    const original = sourceCanvases[index];
+    if (!original) return;
+    const image = document.createElement('img');
+    image.className = `${canvas.className || ''} pdf-canvas-snapshot`.trim();
+    image.alt = canvas.getAttribute('aria-label') || 'Gráfico del diagnóstico';
+    image.src = original.toDataURL('image/png');
+    canvas.replaceWith(image);
+  });
+
+  const ring = clone.querySelector('.result-ring');
+  if (ring) ring.replaceWith(createPdfResultRing(data.resultPercent));
+
+  const badge = clone.querySelector('.maturity-badge');
+  if (badge) {
+    badge.textContent = data.maturityLevel || '';
+    badge.dataset.level = normalizeLevel(data.maturityLevel);
+  }
+
+  return clone;
+}
+
+function createPdfResultRing(value) {
+  const percent = Math.max(0, Math.min(100, Number(value) || 0));
+  const radius = 92;
+  const circumference = 2 * Math.PI * radius;
+  const progress = circumference * (percent / 100);
+  const remainder = circumference - progress;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'pdf-result-ring';
+  wrapper.innerHTML = `
+    <svg viewBox="0 0 230 230" role="img" aria-label="Resultado general: ${percent}%">
+      <circle cx="115" cy="115" r="${radius}" fill="none" stroke="#e9edf3" stroke-width="18"></circle>
+      <circle cx="115" cy="115" r="${radius}" fill="none" stroke="#eaa300" stroke-width="18" stroke-linecap="round"
+        stroke-dasharray="${progress} ${remainder}" transform="rotate(-90 115 115)"></circle>
+    </svg>
+    <div class="pdf-result-ring-content"><strong>${percent}%</strong><span>Resultado general</span></div>`;
+  return wrapper;
+}
+
+function addPdfFooter(pdf, pageNumber, totalPages, pageWidth, pageHeight, margin, footerHeight) {
+  pdf.setDrawColor(220, 226, 235);
+  pdf.line(margin, pageHeight - footerHeight - 2, pageWidth - margin, pageHeight - footerHeight - 2);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(7);
+  pdf.setTextColor(92, 105, 126);
+  pdf.text('JNA Gestión y Negocios SAC · Informe Ejecutivo de Diagnóstico Empresarial', margin, pageHeight - 4);
+  pdf.text(`Página ${pageNumber} de ${totalPages}`, pageWidth - margin, pageHeight - 4, { align: 'right' });
 }
 
 async function waitForPdfAssets(report) {

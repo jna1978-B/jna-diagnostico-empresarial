@@ -3,3 +3,43 @@
 
 /* V6.2.1 · Descarga del Informe Ejecutivo en PDF */
 .report-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin:0 0 14px}.pdf-download-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:12px 18px;border:0;border-radius:12px;background:var(--blue);color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(23,105,224,.2);transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease}.pdf-download-button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 26px rgba(23,105,224,.27)}.pdf-download-button:disabled{cursor:wait;opacity:.66}.pdf-button-icon{display:grid;width:23px;height:23px;place-items:center;border:1px solid rgba(255,255,255,.35);border-radius:7px;font-size:16px;line-height:1}.pdf-download-button.is-loading .pdf-button-icon{animation:pdfPulse 1s ease-in-out infinite}@keyframes pdfPulse{0%,100%{opacity:.45;transform:translateY(-1px)}50%{opacity:1;transform:translateY(2px)}}.pdf-status{max-width:470px;color:var(--muted);font-size:12px;line-height:1.4}.pdf-status.is-error{color:var(--red)}body.pdf-export-mode{background:#f3f5f8}body.pdf-export-mode .report-actions{display:none!important}body.pdf-export-mode #resultPage{width:1180px!important;max-width:1180px!important;margin:0 auto!important}body.pdf-export-mode .panel{box-shadow:none!important}body.pdf-export-mode .cta-button{box-shadow:none!important}@media(max-width:640px){.report-actions{align-items:stretch;flex-direction:column}.pdf-download-button{width:100%}.pdf-status{text-align:center}}
+
+/* V6.2.2 · PDF profesional por páginas completas */
+.pdf-export-root{
+  position:fixed;
+  top:0;
+  left:-20000px;
+  z-index:-1;
+  width:1120px;
+  background:#f3f5f8;
+  font-family:Inter,Arial,sans-serif;
+}
+.pdf-page{
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+  width:1120px;
+  min-height:1500px;
+  padding:0;
+  overflow:hidden;
+  background:#f3f5f8;
+}
+.pdf-page .panel{box-shadow:none!important}
+.pdf-page .report-header,.pdf-page .hero,.pdf-page .section,.pdf-page .cta{margin-top:0}
+.pdf-page .pdf-canvas-snapshot{display:block;width:100%;height:420px;object-fit:contain}
+.pdf-result-ring{
+  position:relative;
+  display:grid;
+  width:230px;
+  height:230px;
+  margin:auto;
+  place-items:center;
+}
+.pdf-result-ring svg{position:absolute;inset:0;width:230px;height:230px}
+.pdf-result-ring-content{position:relative;z-index:1;text-align:center}
+.pdf-result-ring-content strong{display:block;color:#15213d;font-size:54px;line-height:1}
+.pdf-result-ring-content span{display:block;margin-top:8px;color:#68758b;font-size:14px}
+.pdf-page .maturity-badge{min-width:170px}
+.pdf-page .dashboard-image{max-height:530px;object-fit:contain}
+.pdf-page-3 .cta{margin-top:auto}
