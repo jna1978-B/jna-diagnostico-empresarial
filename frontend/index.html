@@ -40,6 +40,14 @@
     </section>
 
     <div id="resultPage" hidden>
+      <div class="report-actions" data-html2canvas-ignore="true">
+        <button id="downloadPdfButton" class="pdf-download-button" type="button" disabled>
+          <span class="pdf-button-icon" aria-hidden="true">↓</span>
+          <span class="pdf-button-text">Descargar Informe Ejecutivo (PDF)</span>
+        </button>
+        <span id="pdfStatus" class="pdf-status" role="status" aria-live="polite"></span>
+      </div>
+
       <header class="report-header panel">
         <div class="brand-block">
           <div class="brand-mark">JNA</div>
@@ -129,6 +137,8 @@
       <footer class="footer"><strong>JNA Gestión y Negocios SAC</strong><span>Procesos · Operaciones · Indicadores de Gestión · Business Intelligence</span><small>Este informe es confidencial y de uso exclusivo para la empresa evaluada. © 2026</small></footer>
     </div>
   </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

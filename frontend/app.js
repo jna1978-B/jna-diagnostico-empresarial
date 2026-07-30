@@ -6,6 +6,9 @@ const APP_CONFIG = Object.freeze({
   POLL_INTERVAL_MS: 2000
 });
 
+let currentDiagnosticData = null;
+let pdfGenerationInProgress = false;
+
 document.addEventListener('DOMContentLoaded', initialize);
 
 function initialize() {
@@ -88,6 +91,7 @@ function updateProcessingState(attempt) {
 }
 
 function renderDiagnostic(data) {
+  currentDiagnosticData = data;
   document.title = `Informe Ejecutivo | ${data.respondent.company}`;
   setText('companyName', data.respondent.company);
   setText('diagnosticDate', data.submittedAt);
@@ -116,9 +120,163 @@ function renderDiagnostic(data) {
   cta.href = APP_CONFIG.CTA_URL;
   cta.addEventListener('click', () => trackEvent('reservar_sesion_click', { maturity_level: data.maturityLevel, priority_pillar: data.priority }));
 
+  configurePdfDownload(data);
+
   document.getElementById('loadingState').hidden = true;
   document.getElementById('resultPage').hidden = false;
   trackEvent('diagnostico_resultado_visto', { maturity_level: data.maturityLevel, priority_pillar: data.priority });
+}
+
+
+function configurePdfDownload(data) {
+  const button = document.getElementById('downloadPdfButton');
+  if (!button) return;
+  button.disabled = false;
+  button.addEventListener('click', () => downloadExecutiveReportPdf(data), { once: true });
+}
+
+async function downloadExecutiveReportPdf(data) {
+  if (pdfGenerationInProgress) return;
+
+  const button = document.getElementById('downloadPdfButton');
+  const status = document.getElementById('pdfStatus');
+  const report = document.getElementById('resultPage');
+
+  if (!report || typeof window.html2canvas !== 'function' || !window.jspdf?.jsPDF) {
+    setPdfStatus('No fue posible iniciar la descarga. Recarga la página e inténtalo nuevamente.', true);
+    return;
+  }
+
+  pdfGenerationInProgress = true;
+  button.disabled = true;
+  button.classList.add('is-loading');
+  button.querySelector('.pdf-button-text').textContent = 'Generando PDF...';
+  setPdfStatus('Preparando el informe. Este proceso puede tardar algunos segundos.');
+
+  try {
+    await waitForPdfAssets(report);
+
+    document.body.classList.add('pdf-export-mode');
+    const canvas = await window.html2canvas(report, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: '#f3f5f8',
+      logging: false,
+      windowWidth: Math.max(report.scrollWidth, 1180),
+      scrollX: 0,
+      scrollY: -window.scrollY,
+      onclone: (clonedDocument) => {
+        clonedDocument.body.classList.add('pdf-export-mode');
+        const clonedReport = clonedDocument.getElementById('resultPage');
+        if (clonedReport) {
+          clonedReport.hidden = false;
+          clonedReport.style.width = '1180px';
+          clonedReport.style.maxWidth = '1180px';
+          clonedReport.style.margin = '0 auto';
+        }
+      }
+    });
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 8;
+    const footerHeight = 8;
+    const printableWidth = pageWidth - margin * 2;
+    const printableHeight = pageHeight - margin * 2 - footerHeight;
+    const sourcePageHeight = Math.floor(canvas.width * (printableHeight / printableWidth));
+    const totalPages = Math.ceil(canvas.height / sourcePageHeight);
+
+    for (let pageIndex = 0; pageIndex < totalPages; pageIndex += 1) {
+      if (pageIndex > 0) pdf.addPage();
+
+      const sliceHeight = Math.min(sourcePageHeight, canvas.height - pageIndex * sourcePageHeight);
+      const pageCanvas = document.createElement('canvas');
+      pageCanvas.width = canvas.width;
+      pageCanvas.height = sliceHeight;
+      const pageContext = pageCanvas.getContext('2d');
+      pageContext.fillStyle = '#f3f5f8';
+      pageContext.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+      pageContext.drawImage(canvas, 0, pageIndex * sourcePageHeight, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+
+      const renderedHeight = printableWidth * (sliceHeight / canvas.width);
+      const imageData = pageCanvas.toDataURL('image/jpeg', 0.94);
+      pdf.addImage(imageData, 'JPEG', margin, margin, printableWidth, renderedHeight, undefined, 'FAST');
+
+      pdf.setDrawColor(220, 226, 235);
+      pdf.line(margin, pageHeight - footerHeight - 2, pageWidth - margin, pageHeight - footerHeight - 2);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7);
+      pdf.setTextColor(92, 105, 126);
+      pdf.text('JNA Gestión y Negocios SAC · Informe Ejecutivo de Diagnóstico Empresarial', margin, pageHeight - 4);
+      pdf.text(`Página ${pageIndex + 1} de ${totalPages}`, pageWidth - margin, pageHeight - 4, { align: 'right' });
+    }
+
+    const filename = buildPdfFilename(data);
+    pdf.save(filename);
+    setPdfStatus('Informe descargado correctamente.');
+    trackEvent('informe_pdf_descargado', {
+      maturity_level: data.maturityLevel,
+      priority_pillar: data.priority
+    });
+  } catch (error) {
+    console.error('Error al generar el PDF:', error);
+    setPdfStatus('No fue posible generar el PDF. Recarga la página e inténtalo nuevamente.', true);
+  } finally {
+    document.body.classList.remove('pdf-export-mode');
+    pdfGenerationInProgress = false;
+    button.disabled = false;
+    button.classList.remove('is-loading');
+    button.querySelector('.pdf-button-text').textContent = 'Descargar Informe Ejecutivo (PDF)';
+  }
+}
+
+async function waitForPdfAssets(report) {
+  if (document.fonts?.ready) await document.fonts.ready;
+  const images = [...report.querySelectorAll('img')];
+  await Promise.all(images.map((image) => {
+    if (image.complete && image.naturalWidth > 0) return Promise.resolve();
+    return new Promise((resolve) => {
+      image.addEventListener('load', resolve, { once: true });
+      image.addEventListener('error', resolve, { once: true });
+      window.setTimeout(resolve, 4000);
+    });
+  }));
+}
+
+function buildPdfFilename(data) {
+  const company = sanitizeFilenamePart(data?.respondent?.company || 'Empresa');
+  const date = formatDateForFilename(data?.submittedAt);
+  return `Informe Ejecutivo - ${company} - ${date}.pdf`;
+}
+
+function sanitizeFilenamePart(value) {
+  return String(value || 'Empresa')
+    .replace(/[\/:*?"<>|]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80) || 'Empresa';
+}
+
+function formatDateForFilename(value) {
+  const text = String(value || '').trim();
+  const isoMatch = text.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (isoMatch) return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+
+  const localMatch = text.match(/(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+  if (localMatch) return `${localMatch[3]}-${localMatch[2].padStart(2, '0')}-${localMatch[1].padStart(2, '0')}`;
+
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function setPdfStatus(message, isError = false) {
+  const status = document.getElementById('pdfStatus');
+  if (!status) return;
+  status.textContent = message;
+  status.classList.toggle('is-error', isError);
 }
 
 function getPillarValue(data, name) {
